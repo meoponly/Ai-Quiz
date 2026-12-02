@@ -155,7 +155,7 @@
       padding-bottom: 30px;
     }
 
-    /* Wizard Steps (2-step compact flow) */
+    /* Wizard Steps */
     .step-indicator {
       display: flex;
       gap: 6px;
@@ -172,13 +172,6 @@
 
     .step-bar.done {
       background: var(--text);
-    }
-
-    .step-title {
-      font-size: 18px;
-      font-weight: 600;
-      letter-spacing: -0.02em;
-      margin-bottom: 14px;
     }
 
     .scan-preview-card {
@@ -812,6 +805,8 @@
       pointer-events: none;
       transition: opacity 0.2s ease;
       z-index: 60;
+      max-width: 90vw;
+      text-align: center;
     }
 
     .toast.show {
@@ -1003,25 +998,25 @@
   <div class="toast" id="toast"></div>
 
   <script>
+    const TEXT_MODEL = 'gemini-3.5-flash-lite';
+    const IMAGE_MODEL = 'gemini-2.5-flash-image';
+
     const state = {
       apiKey: localStorage.getItem('ai_quiz_gemini_key') || '',
       quizzes: JSON.parse(localStorage.getItem('ai_quiz_items') || '[]'),
       activeQuizId: null,
-      // Wizard state
       step: 1,
-      scannedImage: null, // { base64, mimeType, dataUrl }
+      scannedImage: null,
       commandText: '',
       selectedChip: '',
       count: 5,
       format: 'quiz',
-      // Player state
       currentIndex: 0,
       userAnswers: [],
       questionTimes: [],
       questionStartTs: 0,
       quizStartTs: 0,
       timerInterval: null,
-      // Checking image sheet
       checkingQuizId: null
     };
 
@@ -1031,7 +1026,7 @@
       const el = $('toast');
       el.textContent = msg;
       el.classList.add('show');
-      setTimeout(() => el.classList.remove('show'), 2200);
+      setTimeout(() => el.classList.remove('show'), 2400);
     }
 
     function escapeHtml(str) {
@@ -1075,7 +1070,6 @@
       try {
         localStorage.setItem('ai_quiz_items', JSON.stringify(state.quizzes));
       } catch (e) {
-        // Trim oldest image sheets if storage approaches limit
         for (let i = state.quizzes.length - 1; i >= 1; i--) {
           if (state.quizzes[i].sheetImages?.length) {
             state.quizzes[i].sheetImages = [];
@@ -1251,10 +1245,10 @@
           id: 'q_' + Date.now(),
           title: title || 'Scanned Quiz',
           createdAt: Date.now(),
-          format: state.format, // 'quiz' | 'image'
+          format: state.format,
           questions,
           sheetImages,
-          attempt: null // { score, total, accuracy, avgTimeSec, totalTimeSec, userAnswers, questionTimes }
+          attempt: null
         };
 
         state.quizzes.unshift(newQuiz);
@@ -1301,7 +1295,7 @@
       ].filter(Boolean).join('\n');
 
       const res = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(state.apiKey)}`,
+        `https://generativelanguage.googleapis.com/v1beta/models/${TEXT_MODEL}:generateContent?key=${encodeURIComponent(state.apiKey)}`,
         {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -1357,7 +1351,7 @@
         const prompt = `Create a realistic vertical A4 white notebook page with neat dark-blue/black ballpoint pen human handwriting of these exam questions. Clean spacing, clear math symbols, high contrast, no clutter or watermarks:\n\n${formattedBlock}`;
 
         const res = await fetch(
-          `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-image:generateContent?key=${encodeURIComponent(state.apiKey)}`,
+          `https://generativelanguage.googleapis.com/v1beta/models/${IMAGE_MODEL}:generateContent?key=${encodeURIComponent(state.apiKey)}`,
           {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -1378,7 +1372,7 @@
       return images;
     }
 
-    // LATEST QUIZ VIEW (Handles both Quiz & Image Sheet, Attempted or Unattempted)
+    // LATEST QUIZ VIEW
     function renderLatestView() {
       const container = $('latestContent');
       const quiz = state.quizzes.find(q => q.id === state.activeQuizId) || state.quizzes[0];
@@ -1597,7 +1591,7 @@ Questions & Key:
 ${JSON.stringify(refKey)}`;
 
           const res = await fetch(
-            `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(state.apiKey)}`,
+            `https://generativelanguage.googleapis.com/v1beta/models/${TEXT_MODEL}:generateContent?key=${encodeURIComponent(state.apiKey)}`,
             {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
@@ -1839,7 +1833,6 @@ ${JSON.stringify(refKey)}`;
       showView('latestView');
     };
 
-    // Init directly on Latest Quiz view
     if (state.quizzes.length) {
       state.activeQuizId = state.quizzes[0].id;
     }
