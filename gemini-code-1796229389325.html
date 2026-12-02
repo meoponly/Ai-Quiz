@@ -1,0 +1,1849 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Ai Quiz</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+  <style>
+    :root {
+      --bg: #ffffff;
+      --surface: #f7f7f6;
+      --surface-hover: #efefed;
+      --border: #e5e5e3;
+      --text: #111111;
+      --muted: #737370;
+      --accent: #111111;
+      --accent-fg: #ffffff;
+      --correct: #15803d;
+      --correct-bg: #f0fdf4;
+      --wrong: #b91c1c;
+      --wrong-bg: #fef2f2;
+      --radius: 14px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      font-size: 15px;
+      line-height: 1.5;
+      overflow-x: hidden;
+    }
+
+    .app {
+      max-width: 520px;
+      min-height: 100dvh;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      padding: 0 20px 104px;
+      position: relative;
+    }
+
+    /* Header */
+    header {
+      height: 60px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(8px);
+      z-index: 20;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 600;
+      font-size: 16px;
+      letter-spacing: -0.02em;
+      cursor: pointer;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .icon-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+
+    .icon-btn:active {
+      background: var(--surface);
+    }
+
+    /* Views */
+    .view {
+      display: none;
+      flex: 1;
+      flex-direction: column;
+      padding-top: 20px;
+      animation: fadeIn 0.18s ease;
+    }
+
+    .view.active {
+      display: flex;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Latest Quiz Header Meta */
+    .latest-meta-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+      gap: 10px;
+    }
+
+    .latest-title {
+      font-size: 17px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .latest-date {
+      font-size: 12px;
+      color: var(--muted);
+      flex-shrink: 0;
+    }
+
+    .empty-latest {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      color: var(--muted);
+      padding-bottom: 30px;
+    }
+
+    /* Wizard Steps (2-step compact flow) */
+    .step-indicator {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 20px;
+    }
+
+    .step-bar {
+      height: 3px;
+      flex: 1;
+      background: var(--border);
+      border-radius: 99px;
+      transition: background 0.2s ease;
+    }
+
+    .step-bar.done {
+      background: var(--text);
+    }
+
+    .step-title {
+      font-size: 18px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      margin-bottom: 14px;
+    }
+
+    .scan-preview-card {
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      overflow: hidden;
+      background: var(--surface);
+      margin-bottom: 14px;
+      position: relative;
+    }
+
+    .scan-preview-card img {
+      width: 100%;
+      max-height: 220px;
+      object-fit: cover;
+      display: block;
+    }
+
+    .retake-badge {
+      position: absolute;
+      bottom: 10px;
+      right: 10px;
+      background: rgba(17, 17, 17, 0.85);
+      color: #fff;
+      font-size: 12px;
+      padding: 6px 12px;
+      border-radius: 99px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+    }
+
+    .search-box {
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      background: var(--surface);
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .search-input {
+      flex: 1;
+      border: none;
+      background: transparent;
+      font-family: inherit;
+      font-size: 14px;
+      color: var(--text);
+      outline: none;
+    }
+
+    .search-input::placeholder {
+      color: var(--muted);
+    }
+
+    .command-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .chip {
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 12px;
+      padding: 6px 11px;
+      border-radius: 99px;
+      cursor: pointer;
+    }
+
+    .chip.selected {
+      background: var(--text);
+      color: var(--accent-fg);
+      border-color: var(--text);
+    }
+
+    /* Step 2 Combined Count + Format */
+    .sub-label {
+      font-size: 12px;
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+
+    .count-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .count-btn {
+      height: 46px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      font-family: inherit;
+      font-size: 15px;
+      font-weight: 500;
+      color: var(--text);
+      cursor: pointer;
+    }
+
+    .count-btn.selected {
+      background: var(--text);
+      color: var(--accent-fg);
+      border-color: var(--text);
+    }
+
+    .custom-count {
+      width: 100%;
+      height: 44px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      padding: 0 14px;
+      font-family: inherit;
+      font-size: 14px;
+      outline: none;
+      margin-bottom: 22px;
+    }
+
+    .format-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .format-card {
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px 14px;
+      background: var(--bg);
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 10px;
+      cursor: pointer;
+      text-align: left;
+    }
+
+    .format-card.selected {
+      border-color: var(--text);
+      background: var(--surface);
+    }
+
+    .format-card-title {
+      font-weight: 600;
+      font-size: 14px;
+    }
+
+    .format-card-sub {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    /* Buttons */
+    .wizard-actions {
+      margin-top: auto;
+      padding-top: 22px;
+      display: flex;
+      gap: 10px;
+    }
+
+    .btn {
+      height: 46px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 500;
+      padding: 0 16px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      cursor: pointer;
+      flex: 1;
+    }
+
+    .btn-primary {
+      background: var(--text);
+      color: var(--accent-fg);
+      border-color: var(--text);
+    }
+
+    .btn:disabled {
+      opacity: 0.4;
+      pointer-events: none;
+    }
+
+    /* Cool Waiting Animation */
+    .wait-stage {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 22px;
+      padding-bottom: 40px;
+    }
+
+    .scan-orb {
+      width: 96px;
+      height: 96px;
+      border-radius: 26px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .scan-orb::after {
+      content: '';
+      position: absolute;
+      left: 0;
+      right: 0;
+      height: 2px;
+      background: var(--text);
+      box-shadow: 0 0 12px rgba(17, 17, 17, 0.55);
+      animation: scanSweep 1.6s ease-in-out infinite alternate;
+    }
+
+    @keyframes scanSweep {
+      0% { top: 12%; }
+      100% { top: 88%; }
+    }
+
+    .pulse-ring {
+      position: absolute;
+      inset: 14px;
+      border-radius: 18px;
+      border: 1px solid var(--border);
+      animation: pulseScale 1.8s ease-out infinite;
+    }
+
+    @keyframes pulseScale {
+      0% { transform: scale(0.92); opacity: 0.9; }
+      100% { transform: scale(1.18); opacity: 0; }
+    }
+
+    .wait-status {
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--text);
+    }
+
+    .wait-sub {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: -14px;
+    }
+
+    /* Interactive Quiz Player */
+    .quiz-topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .timer-pill {
+      font-variant-numeric: tabular-nums;
+      font-size: 12px;
+      padding: 3px 9px;
+      border-radius: 99px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+
+    .question-card {
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px;
+      background: var(--surface);
+      font-size: 15px;
+      font-weight: 500;
+      margin-bottom: 14px;
+    }
+
+    .options-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .option-item {
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      padding: 13px 15px;
+      background: var(--bg);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      cursor: pointer;
+      font-size: 14px;
+    }
+
+    .option-item.selected {
+      border-color: var(--text);
+      background: var(--surface);
+      font-weight: 500;
+    }
+
+    .option-tag {
+      width: 24px;
+      height: 24px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: 600;
+      flex-shrink: 0;
+    }
+
+    .option-item.selected .option-tag {
+      background: var(--text);
+      color: var(--accent-fg);
+      border-color: var(--text);
+    }
+
+    .integer-input {
+      width: 100%;
+      height: 50px;
+      border-radius: 13px;
+      border: 1px solid var(--border);
+      padding: 0 16px;
+      font-family: inherit;
+      font-size: 16px;
+      outline: none;
+    }
+
+    .integer-input:focus {
+      border-color: var(--text);
+    }
+
+    /* Stats & Result Card */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .stat-box {
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 10px;
+      background: var(--surface);
+      text-align: center;
+    }
+
+    .stat-val {
+      font-size: 18px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .stat-lbl {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 2px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .review-item {
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 13px 14px;
+      margin-bottom: 10px;
+      font-size: 14px;
+    }
+
+    .review-item.ok {
+      border-color: #bbf7d0;
+      background: var(--correct-bg);
+    }
+
+    .review-item.bad {
+      border-color: #fecaca;
+      background: var(--wrong-bg);
+    }
+
+    .review-ans {
+      margin-top: 6px;
+      font-size: 12px;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    /* Image Sheet View */
+    .sheets-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .sheet-card {
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      overflow: hidden;
+      background: var(--surface);
+    }
+
+    .sheet-card img {
+      width: 100%;
+      display: block;
+    }
+
+    .sheet-footer {
+      padding: 9px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--bg);
+      border-top: 1px solid var(--border);
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .answer-key-box {
+      margin-top: 14px;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      background: var(--surface);
+      font-size: 13px;
+    }
+
+    /* History Grouped By Date */
+    .date-group {
+      margin-bottom: 20px;
+    }
+
+    .date-header {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-bottom: 8px;
+    }
+
+    .history-card {
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 13px 14px;
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: var(--bg);
+      cursor: pointer;
+    }
+
+    .history-card:active {
+      background: var(--surface);
+    }
+
+    .history-title {
+      font-weight: 500;
+      font-size: 14px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 210px;
+    }
+
+    .history-meta {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .status-pill {
+      font-size: 11px;
+      font-weight: 500;
+      padding: 4px 10px;
+      border-radius: 99px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      flex-shrink: 0;
+    }
+
+    .status-pill.done {
+      background: var(--correct-bg);
+      border-color: #bbf7d0;
+      color: var(--correct);
+    }
+
+    /* Mobile Dome Dock: Scan + History Tab */
+    .dome-dock {
+      position: fixed;
+      bottom: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 100%;
+      max-width: 520px;
+      height: 82px;
+      pointer-events: none;
+      z-index: 30;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      padding: 0 16px;
+    }
+
+    .dome-bar {
+      pointer-events: auto;
+      display: flex;
+      align-items: flex-end;
+      gap: 12px;
+    }
+
+    .dome-scan {
+      width: 210px;
+      height: 62px;
+      background: var(--text);
+      color: var(--accent-fg);
+      border-radius: 999px 999px 0 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      font-weight: 500;
+      font-size: 14px;
+      box-shadow: 0 -6px 24px rgba(0, 0, 0, 0.12);
+      cursor: pointer;
+      transition: transform 0.15s ease;
+    }
+
+    .dome-scan:active, .dome-history:active {
+      transform: scale(0.96);
+    }
+
+    .dome-history {
+      height: 48px;
+      padding: 0 16px;
+      margin-bottom: 8px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 13px;
+      font-weight: 500;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.06);
+      cursor: pointer;
+    }
+
+    .dome-history.active {
+      background: var(--surface);
+      border-color: var(--text);
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.35);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 50;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 400px;
+      background: var(--bg);
+      border-radius: 18px;
+      padding: 20px;
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .modal-input {
+      width: 100%;
+      height: 44px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      padding: 0 12px;
+      font-family: monospace;
+      font-size: 13px;
+      outline: none;
+    }
+
+    .toast {
+      position: fixed;
+      top: 72px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--text);
+      color: var(--accent-fg);
+      font-size: 13px;
+      padding: 8px 14px;
+      border-radius: 99px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+      z-index: 60;
+    }
+
+    .toast.show {
+      opacity: 1;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="brand" id="latestNavBtn">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 2L14.8 9.2L22 12L14.8 14.8L12 22L9.2 14.8L2 12L9.2 9.2L12 2Z"/>
+        </svg>
+        <span>Ai Quiz</span>
+      </div>
+      <div class="header-actions">
+        <button class="icon-btn" id="openKeyBtn" aria-label="API Key">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="7.5" cy="15.5" r="5.5"/>
+            <path d="m21 2-9.6 9.6"/>
+            <path d="m15.5 7.5 3 3L22 7l-3-3"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- HIDDEN NATIVE CAMERA INPUTS -->
+    <input type="file" id="scanCameraInput" accept="image/*" capture="environment" hidden />
+    <input type="file" id="checkCameraInput" accept="image/*" capture="environment" hidden />
+
+    <!-- LATEST QUIZ VIEW (DEFAULT LANDING) -->
+    <main class="view active" id="latestView">
+      <div id="latestContent" style="display:flex;flex-direction:column;flex:1;"></div>
+    </main>
+
+    <!-- HISTORY VIEW -->
+    <section class="view" id="historyView">
+      <div id="historyContainer"></div>
+    </section>
+
+    <!-- WIZARD VIEW (2-STEP AFTER CAMERA CAPTURE) -->
+    <section class="view" id="wizardView">
+      <div class="step-indicator">
+        <div class="step-bar done" id="bar1"></div>
+        <div class="step-bar" id="bar2"></div>
+      </div>
+
+      <!-- STEP 1: CAPTURED PHOTO + COMMAND / TEXT -->
+      <div id="step1">
+        <div class="scan-preview-card">
+          <img id="scannedPreviewImg" alt="Scanned" />
+          <label for="scanCameraInput" class="retake-badge">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
+              <circle cx="12" cy="13" r="4"/>
+            </svg>
+            <span>Retake</span>
+          </label>
+        </div>
+
+        <div class="search-box">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#737370" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 20h9"/>
+            <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/>
+          </svg>
+          <input type="text" class="search-input" id="commandInput" placeholder="Write changes or instruction..." autocomplete="off" />
+        </div>
+
+        <div class="command-chips" id="commandChips">
+          <button type="button" class="chip" data-cmd="Same concept, slightly harder">Same concept, harder</button>
+          <button type="button" class="chip" data-cmd="Only change numerical values">Only change values</button>
+          <button type="button" class="chip" data-cmd="Exam level tricky questions">Tricky level</button>
+          <button type="button" class="chip" data-cmd="Mix of MCQ and integer type">MCQ + Integer</button>
+        </div>
+      </div>
+
+      <!-- STEP 2: NUMBER OF QUESTIONS + FORMAT ON SAME PAGE -->
+      <div id="step2" style="display:none;">
+        <div class="sub-label">Number of Questions</div>
+        <div class="count-grid">
+          <button type="button" class="count-btn selected" data-count="5">5</button>
+          <button type="button" class="count-btn" data-count="10">10</button>
+          <button type="button" class="count-btn" data-count="15">15</button>
+          <button type="button" class="count-btn" data-count="20">20</button>
+        </div>
+        <input type="number" class="custom-count" id="customCountInput" min="1" max="30" placeholder="Custom count (1–30)" />
+
+        <div class="sub-label">Format</div>
+        <div class="format-grid">
+          <button type="button" class="format-card selected" data-format="quiz">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M9 11l3 3L22 4"/>
+              <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>
+            </svg>
+            <div>
+              <div class="format-card-title">Quiz</div>
+              <div class="format-card-sub">MCQ & integer</div>
+            </div>
+          </button>
+
+          <button type="button" class="format-card" data-format="image">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 20h9"/>
+              <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/>
+            </svg>
+            <div>
+              <div class="format-card-title">Image Sheet</div>
+              <div class="format-card-sub">Handwritten pages</div>
+            </div>
+          </button>
+        </div>
+      </div>
+
+      <div class="wizard-actions">
+        <button type="button" class="btn" id="wizBackBtn">Back</button>
+        <button type="button" class="btn btn-primary" id="wizNextBtn">Next</button>
+      </div>
+    </section>
+
+    <!-- COOL WAITING SCREEN -->
+    <section class="view" id="loadingView">
+      <div class="wait-stage">
+        <div class="scan-orb">
+          <div class="pulse-ring"></div>
+          <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2L14.8 9.2L22 12L14.8 14.8L12 22L9.2 14.8L2 12L9.2 9.2L12 2Z"/>
+          </svg>
+        </div>
+        <div class="wait-status" id="loadingText">Analyzing scan...</div>
+        <div class="wait-sub" id="loadingSub">Preparing your quiz</div>
+      </div>
+    </section>
+
+    <!-- QUIZ PLAYER VIEW -->
+    <section class="view" id="playerView">
+      <div class="quiz-topbar">
+        <span id="qCounter">1 / 5</span>
+        <span class="timer-pill" id="qTimerDisplay">0s</span>
+        <span id="qTypeBadge">MCQ</span>
+      </div>
+
+      <div class="question-card" id="qText"></div>
+      <div id="answerArea"></div>
+
+      <div class="wizard-actions">
+        <button type="button" class="btn" id="qPrevBtn">Back</button>
+        <button type="button" class="btn btn-primary" id="qNextBtn">Next</button>
+      </div>
+    </section>
+  </div>
+
+  <!-- MOBILE DOME MENU: DIRECT SCAN + HISTORY TAB -->
+  <div class="dome-dock" id="domeDock">
+    <div class="dome-bar">
+      <div class="dome-scan" id="directScanBtn">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 7V5a2 2 0 0 1 2-2h2"/>
+          <path d="M17 3h2a2 2 0 0 1 2 2v2"/>
+          <path d="M21 17v2a2 2 0 0 1-2 2h-2"/>
+          <path d="M7 21H5a2 2 0 0 1-2-2v-2"/>
+          <circle cx="12" cy="12" r="3"/>
+        </svg>
+        <span>Scan</span>
+      </div>
+
+      <button type="button" class="dome-history" id="historyTabBtn">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="10"/>
+          <polyline points="12 6 12 12 16 14"/>
+        </svg>
+        <span>History</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- API KEY MODAL -->
+  <div class="modal-backdrop" id="keyModal">
+    <div class="modal-card">
+      <div style="font-weight:600;font-size:15px;">Gemini API Key</div>
+      <input type="password" class="modal-input" id="apiKeyInput" placeholder="AIzaSy..." />
+      <div style="display:flex;gap:8px;">
+        <button type="button" class="btn" id="closeKeyModalBtn">Cancel</button>
+        <button type="button" class="btn btn-primary" id="saveKeyBtn">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const state = {
+      apiKey: localStorage.getItem('ai_quiz_gemini_key') || '',
+      quizzes: JSON.parse(localStorage.getItem('ai_quiz_items') || '[]'),
+      activeQuizId: null,
+      // Wizard state
+      step: 1,
+      scannedImage: null, // { base64, mimeType, dataUrl }
+      commandText: '',
+      selectedChip: '',
+      count: 5,
+      format: 'quiz',
+      // Player state
+      currentIndex: 0,
+      userAnswers: [],
+      questionTimes: [],
+      questionStartTs: 0,
+      quizStartTs: 0,
+      timerInterval: null,
+      // Checking image sheet
+      checkingQuizId: null
+    };
+
+    const $ = (id) => document.getElementById(id);
+
+    function toast(msg) {
+      const el = $('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      setTimeout(() => el.classList.remove('show'), 2200);
+    }
+
+    function escapeHtml(str) {
+      return String(str || '').replace(/[&<>"']/g, m => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[m]));
+    }
+
+    function renderMath(el) {
+      if (window.renderMathInElement && el) {
+        renderMathInElement(el, {
+          delimiters: [
+            { left: '$$', right: '$$', display: true },
+            { left: '$', right: '$', display: false }
+          ],
+          throwOnError: false
+        });
+      }
+    }
+
+    function formatDateLabel(ts) {
+      const d = new Date(ts);
+      const today = new Date();
+      const yesterday = new Date();
+      yesterday.setDate(today.getDate() - 1);
+
+      if (d.toDateString() === today.toDateString()) return 'Today';
+      if (d.toDateString() === yesterday.toDateString()) return 'Yesterday';
+      return d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+    }
+
+    function formatDuration(sec) {
+      if (!sec || sec < 1) return '0s';
+      if (sec < 60) return `${Math.round(sec)}s`;
+      const m = Math.floor(sec / 60);
+      const s = Math.round(sec % 60);
+      return `${m}m ${s}s`;
+    }
+
+    function persistQuizzes() {
+      try {
+        localStorage.setItem('ai_quiz_items', JSON.stringify(state.quizzes));
+      } catch (e) {
+        // Trim oldest image sheets if storage approaches limit
+        for (let i = state.quizzes.length - 1; i >= 1; i--) {
+          if (state.quizzes[i].sheetImages?.length) {
+            state.quizzes[i].sheetImages = [];
+          }
+        }
+        try {
+          localStorage.setItem('ai_quiz_items', JSON.stringify(state.quizzes));
+        } catch (_) {}
+      }
+    }
+
+    function showView(viewId) {
+      clearInterval(state.timerInterval);
+      document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+      $(viewId).classList.add('active');
+      const showDock = (viewId === 'latestView' || viewId === 'historyView');
+      $('domeDock').style.display = showDock ? 'flex' : 'none';
+      $('historyTabBtn').classList.toggle('active', viewId === 'historyView');
+    }
+
+    // API Key Modal
+    $('openKeyBtn').onclick = () => {
+      $('apiKeyInput').value = state.apiKey;
+      $('keyModal').classList.add('open');
+    };
+    $('closeKeyModalBtn').onclick = () => $('keyModal').classList.remove('open');
+    $('saveKeyBtn').onclick = () => {
+      state.apiKey = $('apiKeyInput').value.trim();
+      localStorage.setItem('ai_quiz_gemini_key', state.apiKey);
+      $('keyModal').classList.remove('open');
+      toast('Saved');
+    };
+
+    // Navigation
+    $('latestNavBtn').onclick = () => {
+      if (!state.activeQuizId && state.quizzes.length) {
+        state.activeQuizId = state.quizzes[0].id;
+      }
+      renderLatestView();
+      showView('latestView');
+    };
+
+    $('historyTabBtn').onclick = () => {
+      if ($('historyView').classList.contains('active')) {
+        renderLatestView();
+        showView('latestView');
+      } else {
+        renderHistoryView();
+        showView('historyView');
+      }
+    };
+
+    // Direct Camera Scan Trigger
+    $('directScanBtn').onclick = () => {
+      if (!state.apiKey) {
+        $('keyModal').classList.add('open');
+        return;
+      }
+      $('scanCameraInput').value = '';
+      $('scanCameraInput').click();
+    };
+
+    $('scanCameraInput').onchange = (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const dataUrl = reader.result;
+        state.scannedImage = {
+          dataUrl,
+          base64: dataUrl.split(',')[1],
+          mimeType: file.type || 'image/jpeg'
+        };
+        state.step = 1;
+        state.commandText = '';
+        state.selectedChip = '';
+        state.count = 5;
+        state.format = 'quiz';
+        $('scannedPreviewImg').src = dataUrl;
+        $('commandInput').value = '';
+        $('customCountInput').value = '';
+        document.querySelectorAll('.chip').forEach(c => c.classList.remove('selected'));
+        document.querySelectorAll('.count-btn').forEach(b => b.classList.toggle('selected', b.dataset.count === '5'));
+        document.querySelectorAll('.format-card').forEach(c => c.classList.toggle('selected', c.dataset.format === 'quiz'));
+        updateWizardUI();
+        showView('wizardView');
+      };
+      reader.readAsDataURL(file);
+    };
+
+    function updateWizardUI() {
+      $('step1').style.display = state.step === 1 ? 'block' : 'none';
+      $('step2').style.display = state.step === 2 ? 'block' : 'none';
+      $('bar1').classList.toggle('done', state.step >= 1);
+      $('bar2').classList.toggle('done', state.step >= 2);
+      $('wizNextBtn').textContent = state.step === 2 ? 'Generate' : 'Next';
+    }
+
+    document.querySelectorAll('.chip').forEach(chip => {
+      chip.onclick = () => {
+        const active = chip.classList.toggle('selected');
+        document.querySelectorAll('.chip').forEach(c => { if (c !== chip) c.classList.remove('selected'); });
+        state.selectedChip = active ? chip.dataset.cmd : '';
+      };
+    });
+
+    document.querySelectorAll('.count-btn').forEach(btn => {
+      btn.onclick = () => {
+        document.querySelectorAll('.count-btn').forEach(b => b.classList.remove('selected'));
+        btn.classList.add('selected');
+        state.count = Number(btn.dataset.count);
+        $('customCountInput').value = '';
+      };
+    });
+
+    $('customCountInput').oninput = (e) => {
+      const val = parseInt(e.target.value, 10);
+      if (val >= 1 && val <= 30) {
+        document.querySelectorAll('.count-btn').forEach(b => b.classList.remove('selected'));
+        state.count = val;
+      }
+    };
+
+    document.querySelectorAll('.format-card').forEach(card => {
+      card.onclick = () => {
+        document.querySelectorAll('.format-card').forEach(c => c.classList.remove('selected'));
+        card.classList.add('selected');
+        state.format = card.dataset.format;
+      };
+    });
+
+    $('wizBackBtn').onclick = () => {
+      if (state.step === 2) {
+        state.step = 1;
+        updateWizardUI();
+      } else {
+        renderLatestView();
+        showView('latestView');
+      }
+    };
+
+    $('wizNextBtn').onclick = async () => {
+      if (state.step === 1) {
+        state.commandText = $('commandInput').value.trim();
+        state.step = 2;
+        updateWizardUI();
+        return;
+      }
+      if (!state.count || state.count < 1) {
+        toast('Select question count');
+        return;
+      }
+      await runGeneration();
+    };
+
+    // Generate Questions + Optional Handwritten Sheets
+    async function runGeneration() {
+      showView('loadingView');
+      $('loadingText').textContent = 'Reading captured photo...';
+      $('loadingSub').textContent = 'Building custom questions';
+
+      try {
+        const { title, questions } = await fetchQuestionsFromScan();
+        let sheetImages = [];
+
+        if (state.format === 'image') {
+          $('loadingText').textContent = 'Writing handwritten sheets...';
+          $('loadingSub').textContent = 'Generating pages';
+          sheetImages = await generateHandwrittenSheets(questions);
+        }
+
+        const newQuiz = {
+          id: 'q_' + Date.now(),
+          title: title || 'Scanned Quiz',
+          createdAt: Date.now(),
+          format: state.format, // 'quiz' | 'image'
+          questions,
+          sheetImages,
+          attempt: null // { score, total, accuracy, avgTimeSec, totalTimeSec, userAnswers, questionTimes }
+        };
+
+        state.quizzes.unshift(newQuiz);
+        state.activeQuizId = newQuiz.id;
+        persistQuizzes();
+
+        if (state.format === 'quiz') {
+          startQuizAttempt(newQuiz.id);
+        } else {
+          renderLatestView();
+          showView('latestView');
+        }
+      } catch (err) {
+        console.error(err);
+        toast(err.message || 'Generation failed');
+        showView('wizardView');
+      }
+    }
+
+    async function fetchQuestionsFromScan() {
+      const prompt = [
+        `Inspect the captured image and generate exactly ${state.count} original questions based on it.`,
+        state.commandText ? `User instruction: ${state.commandText}.` : '',
+        state.selectedChip ? `Rule: ${state.selectedChip}.` : '',
+        `Use a clean mix of "mcq" (4 options) and "integer" (exact numeric answer) unless instructed otherwise. Format math using LaTeX $...$.`,
+        `Return ONLY valid JSON:
+        {
+          "title": "Short 2-4 word topic title",
+          "questions": [
+            {
+              "type": "mcq",
+              "question": "Question text",
+              "options": ["Option A", "Option B", "Option C", "Option D"],
+              "answer": "Option A"
+            },
+            {
+              "type": "integer",
+              "question": "Question text",
+              "options": [],
+              "answer": "42"
+            }
+          ]
+        }`
+      ].filter(Boolean).join('\n');
+
+      const res = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(state.apiKey)}`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{
+              parts: [
+                { text: prompt },
+                {
+                  inlineData: {
+                    mimeType: state.scannedImage.mimeType,
+                    data: state.scannedImage.base64
+                  }
+                }
+              ]
+            }],
+            generationConfig: {
+              responseMimeType: 'application/json',
+              temperature: 0.6
+            }
+          })
+        }
+      );
+
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error?.message || 'Gemini API error');
+      const raw = data.candidates?.[0]?.content?.parts?.[0]?.text || '{}';
+      const parsed = JSON.parse(raw);
+      return {
+        title: parsed.title || 'Scanned Quiz',
+        questions: parsed.questions || []
+      };
+    }
+
+    async function generateHandwrittenSheets(questions) {
+      const chunkSize = 5;
+      const chunks = [];
+      for (let i = 0; i < questions.length; i += chunkSize) {
+        chunks.push(questions.slice(i, i + chunkSize));
+      }
+
+      const images = [];
+      for (let c = 0; c < chunks.length; c++) {
+        $('loadingSub').textContent = `Page ${c + 1} of ${chunks.length}`;
+        const startNum = c * chunkSize + 1;
+        const formattedBlock = chunks[c].map((q, idx) => {
+          const num = startNum + idx;
+          const opts = q.type === 'mcq' && q.options?.length
+            ? '\n   ' + q.options.map((o, oi) => `(${String.fromCharCode(65 + oi)}) ${o}`).join('   ')
+            : '';
+          return `Q${num}. ${q.question}${opts}`;
+        }).join('\n\n');
+
+        const prompt = `Create a realistic vertical A4 white notebook page with neat dark-blue/black ballpoint pen human handwriting of these exam questions. Clean spacing, clear math symbols, high contrast, no clutter or watermarks:\n\n${formattedBlock}`;
+
+        const res = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-image:generateContent?key=${encodeURIComponent(state.apiKey)}`,
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              contents: [{ parts: [{ text: prompt }] }],
+              generationConfig: { responseModalities: ['IMAGE'] }
+            })
+          }
+        );
+
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error?.message || 'Sheet generation error');
+        const imgPart = data.candidates?.[0]?.content?.parts?.find(p => p.inlineData);
+        if (imgPart?.inlineData?.data) {
+          images.push(`data:${imgPart.inlineData.mimeType || 'image/png'};base64,${imgPart.inlineData.data}`);
+        }
+      }
+      return images;
+    }
+
+    // LATEST QUIZ VIEW (Handles both Quiz & Image Sheet, Attempted or Unattempted)
+    function renderLatestView() {
+      const container = $('latestContent');
+      const quiz = state.quizzes.find(q => q.id === state.activeQuizId) || state.quizzes[0];
+
+      if (!quiz) {
+        container.innerHTML = `
+          <div class="empty-latest">
+            <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 7V5a2 2 0 0 1 2-2h2"/>
+              <path d="M17 3h2a2 2 0 0 1 2 2v2"/>
+              <path d="M21 17v2a2 2 0 0 1-2 2h-2"/>
+              <path d="M7 21H5a2 2 0 0 1-2-2v-2"/>
+              <circle cx="12" cy="12" r="3"/>
+            </svg>
+            <div style="font-size:14px;">Tap Scan below to capture questions</div>
+          </div>
+        `;
+        return;
+      }
+
+      state.activeQuizId = quiz.id;
+      const dateStr = formatDateLabel(quiz.createdAt);
+
+      if (quiz.format === 'image') {
+        renderImageSheetDetail(container, quiz, dateStr);
+      } else {
+        renderQuizDetail(container, quiz, dateStr);
+      }
+    }
+
+    function renderQuizDetail(container, quiz, dateStr) {
+      const att = quiz.attempt;
+      let html = `
+        <div class="latest-meta-bar">
+          <div class="latest-title">${escapeHtml(quiz.title)}</div>
+          <div class="latest-date">${dateStr} · ${quiz.questions.length} Q</div>
+        </div>
+      `;
+
+      if (!att) {
+        html += `
+          <div style="border:1px solid var(--border);border-radius:16px;padding:24px 18px;background:var(--surface);text-align:center;margin-bottom:16px;">
+            <div style="font-size:15px;font-weight:500;">Not attempted yet</div>
+            <div style="font-size:12px;color:var(--muted);margin-top:4px;">${quiz.questions.length} questions ready</div>
+          </div>
+          <button type="button" class="btn btn-primary" style="flex:none;" onclick="startQuizAttempt('${quiz.id}')">Attempt Quiz</button>
+        `;
+      } else {
+        html += `
+          <div class="stats-grid">
+            <div class="stat-box">
+              <div class="stat-val">${att.score}/${att.total}</div>
+              <div class="stat-lbl">Marks</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-val">${att.accuracy}%</div>
+              <div class="stat-lbl">Accuracy</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-val">${att.avgTimeSec}s</div>
+              <div class="stat-lbl">Avg / Q</div>
+            </div>
+          </div>
+          <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-bottom:14px;padding:0 2px;">
+            <span>Total time: ${formatDuration(att.totalTimeSec)}</span>
+            <span>Correct: ${att.score} · Wrong: ${att.total - att.score}</span>
+          </div>
+          <button type="button" class="btn btn-primary" style="flex:none;margin-bottom:18px;" onclick="startQuizAttempt('${quiz.id}')">Reattempt</button>
+          <div>
+            ${quiz.questions.map((q, idx) => {
+              const uAns = (att.userAnswers[idx] || '').trim();
+              const cAns = String(q.answer || '').trim();
+              const ok = uAns.toLowerCase() === cAns.toLowerCase();
+              const qSec = att.questionTimes?.[idx] ? `${att.questionTimes[idx]}s` : '';
+              return `
+                <div class="review-item ${ok ? 'ok' : 'bad'}">
+                  <div style="font-weight:500;">${idx + 1}. ${escapeHtml(q.question)}</div>
+                  <div class="review-ans">
+                    <span>You: ${escapeHtml(uAns || '—')} · Ans: ${escapeHtml(cAns)}</span>
+                    <span>${qSec}</span>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        `;
+      }
+
+      container.innerHTML = html;
+      renderMath(container);
+    }
+
+    function renderImageSheetDetail(container, quiz, dateStr) {
+      const att = quiz.attempt;
+      let html = `
+        <div class="latest-meta-bar">
+          <div class="latest-title">${escapeHtml(quiz.title)}</div>
+          <div class="latest-date">${dateStr} · ${quiz.questions.length} Q</div>
+        </div>
+      `;
+
+      if (att) {
+        html += `
+          <div class="stats-grid">
+            <div class="stat-box">
+              <div class="stat-val">${att.score}/${att.total}</div>
+              <div class="stat-lbl">Score</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-val">${att.accuracy}%</div>
+              <div class="stat-lbl">Accuracy</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-val">${att.total - att.score}</div>
+              <div class="stat-lbl">Wrong</div>
+            </div>
+          </div>
+        `;
+      }
+
+      if (quiz.sheetImages?.length) {
+        html += `<div class="sheets-stack">`;
+        quiz.sheetImages.forEach((src, i) => {
+          html += `
+            <div class="sheet-card">
+              <img src="${src}" alt="Page ${i + 1}" />
+              <div class="sheet-footer">
+                <span>Page ${i + 1} of ${quiz.sheetImages.length}</span>
+                <a href="${src}" download="ai-quiz-page-${i + 1}.png" style="color:var(--text);text-decoration:none;font-weight:500;">Save</a>
+              </div>
+            </div>
+          `;
+        });
+        html += `</div>`;
+      }
+
+      html += `
+        <div style="display:flex;gap:10px;margin-top:16px;">
+          <button type="button" class="btn btn-primary" onclick="triggerCheckAnswers('${quiz.id}')">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
+              <circle cx="12" cy="13" r="4"/>
+            </svg>
+            <span>Check Answers</span>
+          </button>
+        </div>
+      `;
+
+      if (att) {
+        html += `
+          <div class="answer-key-box">
+            <div style="font-weight:600;margin-bottom:8px;">Answer Key & Evaluation</div>
+            ${quiz.questions.map((q, idx) => {
+              const detected = att.userAnswers?.[idx] || '—';
+              const correct = String(q.answer || '');
+              const ok = detected.trim().toLowerCase() === correct.trim().toLowerCase();
+              return `
+                <div style="display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid var(--border);gap:8px;">
+                  <span><strong>Q${idx + 1}.</strong> ${escapeHtml(correct)}</span>
+                  <span style="color:${ok ? 'var(--correct)' : 'var(--wrong)'};font-size:12px;">Your: ${escapeHtml(detected)}</span>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        `;
+      }
+
+      container.innerHTML = html;
+      renderMath(container);
+    }
+
+    // Check Handwritten/Marked Answers via Camera Photo
+    window.triggerCheckAnswers = (quizId) => {
+      if (!state.apiKey) {
+        $('keyModal').classList.add('open');
+        return;
+      }
+      state.checkingQuizId = quizId;
+      $('checkCameraInput').value = '';
+      $('checkCameraInput').click();
+    };
+
+    $('checkCameraInput').onchange = async (e) => {
+      const file = e.target.files[0];
+      if (!file || !state.checkingQuizId) return;
+      const quiz = state.quizzes.find(q => q.id === state.checkingQuizId);
+      if (!quiz) return;
+
+      const reader = new FileReader();
+      reader.onload = async () => {
+        const dataUrl = reader.result;
+        const base64 = dataUrl.split(',')[1];
+        const mimeType = file.type || 'image/jpeg';
+
+        showView('loadingView');
+        $('loadingText').textContent = 'Checking your answers...';
+        $('loadingSub').textContent = 'Matching against answer key';
+
+        try {
+          const refKey = quiz.questions.map((q, i) => ({
+            qNum: i + 1,
+            question: q.question,
+            type: q.type,
+            options: q.options || [],
+            correctAnswer: q.answer
+          }));
+
+          const prompt = `Inspect this photo of the user's written/marked answers for the following quiz questions.
+Identify the user's attempted answer for each question (Q1 to Q${quiz.questions.length}). If an MCQ option letter (A/B/C/D) is marked, map it to the exact matching option text from options; if integer, extract the number; if unanswered, return "".
+Compare with correctAnswer and return ONLY valid JSON:
+{
+  "userAnswers": ["answer for Q1", "answer for Q2"],
+  "score": 0
+}
+Questions & Key:
+${JSON.stringify(refKey)}`;
+
+          const res = await fetch(
+            `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(state.apiKey)}`,
+            {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                contents: [{
+                  parts: [
+                    { text: prompt },
+                    { inlineData: { mimeType, data: base64 } }
+                  ]
+                }],
+                generationConfig: {
+                  responseMimeType: 'application/json',
+                  temperature: 0.2
+                }
+              })
+            }
+          );
+
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.error?.message || 'Check failed');
+          const parsed = JSON.parse(data.candidates?.[0]?.content?.parts?.[0]?.text || '{}');
+          const uAns = parsed.userAnswers || [];
+
+          let calcScore = 0;
+          quiz.questions.forEach((q, idx) => {
+            const u = String(uAns[idx] || '').trim().toLowerCase();
+            const c = String(q.answer || '').trim().toLowerCase();
+            if (u && u === c) calcScore++;
+          });
+
+          const finalScore = typeof parsed.score === 'number' ? parsed.score : calcScore;
+          const total = quiz.questions.length;
+
+          quiz.attempt = {
+            score: finalScore,
+            total,
+            accuracy: total ? Math.round((finalScore / total) * 100) : 0,
+            avgTimeSec: 0,
+            totalTimeSec: 0,
+            userAnswers: uAns,
+            questionTimes: []
+          };
+
+          state.activeQuizId = quiz.id;
+          persistQuizzes();
+          renderLatestView();
+          showView('latestView');
+        } catch (err) {
+          console.error(err);
+          toast(err.message || 'Could not check answers');
+          renderLatestView();
+          showView('latestView');
+        }
+      };
+      reader.readAsDataURL(file);
+    };
+
+    // Interactive Quiz Player + Per-Question Timing
+    window.startQuizAttempt = (quizId) => {
+      const quiz = state.quizzes.find(q => q.id === quizId);
+      if (!quiz) return;
+      state.activeQuizId = quiz.id;
+      state.currentIndex = 0;
+      state.userAnswers = new Array(quiz.questions.length).fill('');
+      state.questionTimes = new Array(quiz.questions.length).fill(0);
+      state.quizStartTs = Date.now();
+      state.questionStartTs = Date.now();
+
+      clearInterval(state.timerInterval);
+      state.timerInterval = setInterval(() => {
+        const elapsed = Math.floor((Date.now() - state.quizStartTs) / 1000);
+        $('qTimerDisplay').textContent = `${elapsed}s`;
+      }, 1000);
+
+      renderPlayerQuestion();
+      showView('playerView');
+    };
+
+    function recordCurrentQuestionTime() {
+      const delta = (Date.now() - state.questionStartTs) / 1000;
+      state.questionTimes[state.currentIndex] = Math.round((state.questionTimes[state.currentIndex] + delta) * 10) / 10;
+      state.questionStartTs = Date.now();
+    }
+
+    function renderPlayerQuestion() {
+      const quiz = state.quizzes.find(q => q.id === state.activeQuizId);
+      if (!quiz) return;
+      const idx = state.currentIndex;
+      const total = quiz.questions.length;
+      const q = quiz.questions[idx];
+
+      $('qCounter').textContent = `${idx + 1} / ${total}`;
+      $('qTypeBadge').textContent = q.type === 'integer' ? 'INTEGER' : 'MCQ';
+      $('qText').textContent = q.question;
+
+      const area = $('answerArea');
+      area.innerHTML = '';
+
+      if (q.type === 'integer') {
+        const input = document.createElement('input');
+        input.type = 'text';
+        input.inputMode = 'decimal';
+        input.className = 'integer-input';
+        input.placeholder = 'Enter value';
+        input.value = state.userAnswers[idx] || '';
+        input.oninput = (e) => {
+          state.userAnswers[idx] = e.target.value.trim();
+        };
+        area.appendChild(input);
+      } else {
+        const list = document.createElement('div');
+        list.className = 'options-list';
+        (q.options || []).forEach((opt, oi) => {
+          const item = document.createElement('div');
+          item.className = 'option-item' + (state.userAnswers[idx] === opt ? ' selected' : '');
+          item.innerHTML = `
+            <span class="option-tag">${String.fromCharCode(65 + oi)}</span>
+            <span class="option-label">${escapeHtml(opt)}</span>
+          `;
+          item.onclick = () => {
+            state.userAnswers[idx] = opt;
+            renderPlayerQuestion();
+          };
+          list.appendChild(item);
+        });
+        area.appendChild(list);
+      }
+
+      $('qPrevBtn').disabled = idx === 0;
+      $('qNextBtn').textContent = idx === total - 1 ? 'Submit' : 'Next';
+      renderMath($('playerView'));
+    }
+
+    $('qPrevBtn').onclick = () => {
+      if (state.currentIndex > 0) {
+        recordCurrentQuestionTime();
+        state.currentIndex--;
+        renderPlayerQuestion();
+      }
+    };
+
+    $('qNextBtn').onclick = () => {
+      const quiz = state.quizzes.find(q => q.id === state.activeQuizId);
+      if (!quiz) return;
+      recordCurrentQuestionTime();
+
+      if (state.currentIndex < quiz.questions.length - 1) {
+        state.currentIndex++;
+        renderPlayerQuestion();
+      } else {
+        finishQuizAttempt(quiz);
+      }
+    };
+
+    function finishQuizAttempt(quiz) {
+      clearInterval(state.timerInterval);
+      let score = 0;
+      quiz.questions.forEach((q, idx) => {
+        const u = (state.userAnswers[idx] || '').trim().toLowerCase();
+        const c = String(q.answer || '').trim().toLowerCase();
+        if (u && u === c) score++;
+      });
+
+      const total = quiz.questions.length;
+      const totalTimeSec = Math.max(1, Math.round((Date.now() - state.quizStartTs) / 1000));
+      const avgTimeSec = total ? Math.round((totalTimeSec / total) * 10) / 10 : 0;
+
+      quiz.attempt = {
+        score,
+        total,
+        accuracy: total ? Math.round((score / total) * 100) : 0,
+        avgTimeSec,
+        totalTimeSec,
+        userAnswers: [...state.userAnswers],
+        questionTimes: state.questionTimes.map(t => Math.max(1, Math.round(t)))
+      };
+
+      persistQuizzes();
+      renderLatestView();
+      showView('latestView');
+    }
+
+    // HISTORY VIEW GROUPED BY DATE
+    function renderHistoryView() {
+      const container = $('historyContainer');
+      if (!state.quizzes.length) {
+        container.innerHTML = `
+          <div class="empty-latest" style="padding-top:80px;">
+            <div style="font-size:14px;">No quizzes yet</div>
+          </div>
+        `;
+        return;
+      }
+
+      const groups = {};
+      state.quizzes.forEach(q => {
+        const label = formatDateLabel(q.createdAt);
+        if (!groups[label]) groups[label] = [];
+        groups[label].push(q);
+      });
+
+      let html = '';
+      Object.keys(groups).forEach(dateLabel => {
+        html += `<div class="date-group"><div class="date-header">${escapeHtml(dateLabel)}</div>`;
+        groups[dateLabel].forEach(q => {
+          const isImg = q.format === 'image';
+          const att = q.attempt;
+          let badge = '';
+          let sub = `${q.questions.length} Q · ${isImg ? 'Image Sheet' : 'Quiz'}`;
+
+          if (att) {
+            badge = `<span class="status-pill done">${att.score}/${att.total}</span>`;
+            if (!isImg && att.avgTimeSec) {
+              sub += ` · ${att.avgTimeSec}s/Q`;
+            }
+          } else {
+            badge = `<span class="status-pill">${isImg ? 'Sheet' : 'Attempt'}</span>`;
+          }
+
+          html += `
+            <div class="history-card" onclick="openQuizFromHistory('${q.id}')">
+              <div>
+                <div class="history-title">${escapeHtml(q.title)}</div>
+                <div class="history-meta">${sub}</div>
+              </div>
+              ${badge}
+            </div>
+          `;
+        });
+        html += `</div>`;
+      });
+
+      container.innerHTML = html;
+    }
+
+    window.openQuizFromHistory = (quizId) => {
+      state.activeQuizId = quizId;
+      renderLatestView();
+      showView('latestView');
+    };
+
+    // Init directly on Latest Quiz view
+    if (state.quizzes.length) {
+      state.activeQuizId = state.quizzes[0].id;
+    }
+    renderLatestView();
+  </script>
+</body>
+</html>
